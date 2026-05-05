@@ -57,10 +57,12 @@ export default function Wheel({
     pendingWinner.current = options[winnerIndex];
     const extraSpins = 5 + Math.floor(Math.random() * 3);
 
-    // The center of segment `winnerIndex` is at `winnerIndex * segmentAngle + segmentAngle / 2`
-    // degrees clockwise from the top. We need the final rotation (mod 360) to equal that angle
-    // so the pointer (at the top) points to the winner segment.
-    const desiredAngle = winnerIndex * segmentAngle + segmentAngle / 2;
+    // Segments are drawn starting from -90° (top/12-o'clock). The center of segment
+    // `winnerIndex` is at `winnerIndex * segmentAngle + segmentAngle / 2` degrees from
+    // the positive x-axis. To place that segment under the pointer (at the top), the wheel
+    // must rotate by `360 - (winnerIndex * segmentAngle + segmentAngle / 2)` degrees.
+    // We also offset from the current rotation so cumulative spins stay correct.
+    const desiredAngle = 360 - (winnerIndex * segmentAngle + segmentAngle / 2);
     const currentMod = ((currentRotation.current % 360) + 360) % 360;
     let offset = desiredAngle - currentMod;
     if (offset < 0) offset += 360;
