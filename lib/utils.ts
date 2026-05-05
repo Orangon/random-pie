@@ -1,0 +1,36 @@
+export const WHEEL_COLORS = [
+  "#FF6B6B",
+  "#4ECDC4",
+  "#45B7D1",
+  "#96CEB4",
+  "#FFEAA7",
+  "#DDA0DD",
+  "#98D8C8",
+  "#F7DC6F",
+  "#BB8FCE",
+  "#85C1E9",
+  "#F8C471",
+  "#82E0AA",
+  "#F1948A",
+  "#AED6F1",
+  "#D7BDE2",
+  "#A3E4D7",
+  "#FAD7A0",
+  "#A9CCE3",
+  "#D5DBDB",
+  "#EDBB99",
+  "#ABEBC6",
+  "#F9E79F",
+  "#D4E6F1",
+  "#FADBD8",
+  "#D1F2EB",
+  "#FCF3CF",
+  "#E8DAEF",
+  "#D6EAF8",
+  "#FEF9E7",
+  "#F2D7D5",
+];
+
+export function getColor(index: number): string {
+  return WHEEL_COLORS[index % WHEEL_COLORS.length];
+}
