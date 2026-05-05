@@ -20,6 +20,7 @@ export default function Wheel({
   const [rotation, setRotation] = useState(0);
   const wheelRef = useRef<HTMLDivElement>(null);
   const currentRotation = useRef(0);
+  const pendingWinner = useRef<DrawOption | null>(null);
 
   const n = options.length;
   const segmentAngle = 360 / n;
@@ -53,9 +54,17 @@ export default function Wheel({
     setSpinning(true);
 
     const winnerIndex = Math.floor(Math.random() * n);
+    pendingWinner.current = options[winnerIndex];
     const extraSpins = 5 + Math.floor(Math.random() * 3);
-    const targetAngle =
-      extraSpins * 360 + (360 - winnerIndex * segmentAngle - segmentAngle / 2);
+
+    // The center of segment `winnerIndex` is at `winnerIndex * segmentAngle + segmentAngle / 2`
+    // degrees clockwise from the top. We need the final rotation (mod 360) to equal that angle
+    // so the pointer (at the top) points to the winner segment.
+    const desiredAngle = winnerIndex * segmentAngle + segmentAngle / 2;
+    const currentMod = ((currentRotation.current % 360) + 360) % 360;
+    let offset = desiredAngle - currentMod;
+    if (offset < 0) offset += 360;
+    const targetAngle = extraSpins * 360 + offset;
 
     const newRotation = currentRotation.current + targetAngle;
     currentRotation.current = newRotation;
@@ -63,7 +72,7 @@ export default function Wheel({
 
     setTimeout(() => {
       setSpinning(false);
-      onSpinEnd(options[winnerIndex]);
+      onSpinEnd(pendingWinner.current!);
     }, 4200);
   }, [spinning, n, segmentAngle, options, onSpinEnd, setSpinning]);
 
