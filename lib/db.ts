@@ -6,55 +6,86 @@ export interface DrawOption {
   order: number;
 }
 
+export interface DrawConfig {
+  id: number;
+  name: string;
+  options: DrawOption[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 const db = new Dexie("RandomPieDB") as Dexie & {
   options: EntityTable<DrawOption, "id">;
+  configurations: EntityTable<DrawConfig, "id">;
 };
 
 db.version(1).stores({
   options: "++id, name, order",
 });
 
-export async function getAllOptions(): Promise<DrawOption[]> {
-  return db.options.orderBy("order").toArray();
+db.version(2).stores({
+  options: "++id, name, order",
+  configurations: "++id, name, createdAt, updatedAt",
+});
+
+export async function migrateIfNeeded(): Promise<void> {
+  const configCount = await db.configurations.count();
+  if (configCount > 0) return;
+
+  const existingOptions = await db.options.orderBy("order").toArray();
+  if (existingOptions.length > 0) {
+    await db.configurations.add({
+      name: "Default",
+      options: existingOptions,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+  } else {
+    const defaultOptions: DrawOption[] = [
+      { id: 1, name: "Option 1", order: 1 },
+      { id: 2, name: "Option 2", order: 2 },
+    ];
+    await db.configurations.add({
+      name: "Default",
+      options: defaultOptions,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    });
+  }
 }
 
-export async function addOption(name: string): Promise<number> {
-  const count = await db.options.count();
-  if (count >= 30) throw new Error("Maximum 30 options allowed");
-  return db.options.add({ name, order: count + 1 });
+export async function getAllConfigs(): Promise<DrawConfig[]> {
+  return db.configurations.orderBy("createdAt").toArray();
 }
 
-export async function updateOption(
-  id: number,
-  changes: Partial<Pick<DrawOption, "name" | "order">>
+export async function saveConfig(
+  name: string,
+  options: DrawOption[]
 ): Promise<number> {
-  return db.options.update(id, changes);
+  return db.configurations.add({
+    name,
+    options,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  });
 }
 
-export async function deleteOption(id: number): Promise<void> {
-  const option = await db.options.get(id);
-  if (!option) return;
-  await db.options.delete(id);
-  const remaining = await db.options.orderBy("order").toArray();
-  for (let i = 0; i < remaining.length; i++) {
-    if (remaining[i].order !== i + 1) {
-      await db.options.update(remaining[i].id, { order: i + 1 });
-    }
-  }
+export async function updateConfigOptions(
+  id: number,
+  options: DrawOption[]
+): Promise<void> {
+  await db.configurations.update(id, {
+    options,
+    updatedAt: Date.now(),
+  });
 }
 
-export async function clearOptions(): Promise<void> {
-  await db.options.clear();
+export async function renameConfig(id: number, name: string): Promise<void> {
+  await db.configurations.update(id, { name, updatedAt: Date.now() });
 }
 
-export async function seedDefaults(): Promise<void> {
-  const count = await db.options.count();
-  if (count === 0) {
-    await db.options.bulkAdd([
-      { name: "Option 1", order: 1 },
-      { name: "Option 2", order: 2 },
-    ]);
-  }
+export async function deleteConfig(id: number): Promise<void> {
+  await db.configurations.delete(id);
 }
 
 export { db };
