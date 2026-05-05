@@ -1,52 +1,76 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import {
-  getAllOptions,
-  addOption,
-  updateOption,
-  deleteOption,
-  seedDefaults,
-  type DrawOption,
-} from "@/lib/db";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { updateConfigOptions, type DrawOption } from "@/lib/db";
 
 interface OptionEditorProps {
+  activeConfigId: number | null;
+  initialOptions: DrawOption[];
   onOptionsChange: (options: DrawOption[]) => void;
 }
 
-export default function OptionEditor({ onOptionsChange }: OptionEditorProps) {
-  const [options, setOptions] = useState<DrawOption[]>([]);
+function reindexOptions(opts: DrawOption[]): DrawOption[] {
+  return opts.map((opt, i) => ({ ...opt, order: i + 1 }));
+}
+
+export default function OptionEditor({
+  activeConfigId,
+  initialOptions,
+  onOptionsChange,
+}: OptionEditorProps) {
+  const [options, setOptions] = useState<DrawOption[]>(initialOptions);
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
-  const initialized = useRef(false);
+  const prevConfigIdRef = useRef<number | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const loadOptions = async () => {
-    await seedDefaults();
-    const opts = await getAllOptions();
+  const autoSave = useCallback(
+    (opts: DrawOption[]) => {
+      if (!activeConfigId) return;
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        updateConfigOptions(activeConfigId, opts);
+      }, 500);
+    },
+    [activeConfigId]
+  );
+
+  useEffect(() => {
+    if (prevConfigIdRef.current === activeConfigId) return;
+    prevConfigIdRef.current = activeConfigId;
+    setOptions(initialOptions);
+    onOptionsChange(initialOptions);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeConfigId]);
+
+  useEffect(() => {
+    if (prevConfigIdRef.current !== activeConfigId) return;
+    autoSave(options);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options]);
+
+  const propagate = (opts: DrawOption[]) => {
     setOptions(opts);
     onOptionsChange(opts);
   };
 
-  useEffect(() => {
-    if (initialized.current) return;
-    initialized.current = true;
-    loadOptions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleAdd = async () => {
+  const handleAdd = () => {
     const trimmed = newName.trim();
     if (!trimmed || options.length >= 30) return;
-    await addOption(trimmed);
+    const newOpt: DrawOption = {
+      id: Date.now(),
+      name: trimmed,
+      order: options.length + 1,
+    };
+    propagate([...options, newOpt]);
     setNewName("");
-    await loadOptions();
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = (id: number) => {
     if (options.length <= 2) return;
-    await deleteOption(id);
-    await loadOptions();
+    const remaining = options.filter((opt) => opt.id !== id);
+    propagate(reindexOptions(remaining));
   };
 
   const handleStartEdit = (opt: DrawOption) => {
@@ -54,14 +78,13 @@ export default function OptionEditor({ onOptionsChange }: OptionEditorProps) {
     setEditValue(opt.name);
   };
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = () => {
     if (editingId === null) return;
     const trimmed = editValue.trim();
     if (!trimmed) return;
-    await updateOption(editingId, { name: trimmed });
+    propagate(options.map((opt) => (opt.id === editingId ? { ...opt, name: trimmed } : opt)));
     setEditingId(null);
     setEditValue("");
-    await loadOptions();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
