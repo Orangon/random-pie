@@ -22,15 +22,20 @@ export default function OptionEditor({
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
+  const [savingStatus, setSavingStatus] = useState<"saved" | "saving" | "unsaved" | null>(null);
   const prevConfigIdRef = useRef<number | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const autoSave = useCallback(
     (opts: DrawOption[]) => {
       if (!activeConfigId) return;
+      setSavingStatus("saving");
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
-        updateConfigOptions(activeConfigId, opts);
+        updateConfigOptions(activeConfigId, opts).then(() => {
+          setSavingStatus("saved");
+          setTimeout(() => setSavingStatus(null), 2000);
+        });
       }, 500);
     },
     [activeConfigId]
@@ -95,15 +100,56 @@ export default function OptionEditor({
     }
   };
 
+  const handleMoveUp = (index: number) => {
+    if (index === 0) return;
+    const newOptions = [...options];
+    [newOptions[index - 1], newOptions[index]] = [newOptions[index], newOptions[index - 1]];
+    propagate(reindexOptions(newOptions));
+  };
+
+  const handleMoveDown = (index: number) => {
+    if (index === options.length - 1) return;
+    const newOptions = [...options];
+    [newOptions[index], newOptions[index + 1]] = [newOptions[index + 1], newOptions[index]];
+    propagate(reindexOptions(newOptions));
+  };
+
+  const handleClearAll = () => {
+    if (options.length <= 2) return;
+    if (!confirm("Remove all options? This will keep only the first 2 options.")) return;
+    propagate([options[0], options[1]]);
+  };
+
   return (
     <div className="w-full max-w-md mx-auto">
-      <h2 className="text-lg font-semibold mb-3 text-gray-800">Options</h2>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-lg font-semibold text-gray-800">Options</h2>
+        {savingStatus && (
+          <div className={`text-xs flex items-center gap-1 ${
+            savingStatus === "saved" ? "text-green-600" : "text-gray-400"
+          }`}>
+            {savingStatus === "saved" ? (
+              <>
+                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                Saved
+              </>
+            ) : (
+              <>
+                <div className="animate-spin rounded-full h-3 w-3 border-b border-gray-400"></div>
+                Saving...
+              </>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="space-y-2 max-h-80 overflow-y-auto pr-1 mb-4">
         {options.map((opt, i) => (
           <div
             key={opt.id}
-            className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 shadow-sm border border-gray-100"
+            className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 shadow-sm border border-gray-100 hover:border-gray-200 transition-colors"
           >
             <span className="text-sm font-mono text-gray-400 w-6 text-right shrink-0">
               {i + 1}
@@ -120,47 +166,79 @@ export default function OptionEditor({
               />
             ) : (
               <span
-                className="flex-1 text-sm text-gray-700 cursor-pointer hover:text-blue-600"
+                className="flex-1 text-sm text-gray-700 cursor-pointer hover:text-blue-600 transition-colors"
                 onClick={() => handleStartEdit(opt)}
               >
                 {opt.name}
               </span>
             )}
-            <button
-              onClick={() => handleDelete(opt.id)}
-              disabled={options.length <= 2}
-              className="text-gray-300 hover:text-red-500 disabled:opacity-30 disabled:cursor-not-allowed text-lg leading-none px-1"
-              title="Delete option"
-            >
-              &times;
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={() => handleMoveUp(i)}
+                disabled={i === 0}
+                className="p-1 text-gray-400 hover:text-gray-600 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                title="Move up"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+                </svg>
+              </button>
+              <button
+                onClick={() => handleMoveDown(i)}
+                disabled={i === options.length - 1}
+                className="p-1 text-gray-400 hover:text-gray-600 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                title="Move down"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <button
+                onClick={() => handleDelete(opt.id)}
+                disabled={options.length <= 2}
+                className="p-1 text-gray-300 hover:text-red-500 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                title="Delete option"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
           </div>
         ))}
       </div>
 
-      {options.length < 30 && (
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-            placeholder="Add new option..."
-            className="flex-1 text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-300"
-          />
-          <button
-            onClick={handleAdd}
-            disabled={!newName.trim()}
-            className="px-4 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            Add
-          </button>
-        </div>
-      )}
+      <div className="flex gap-2 mb-2">
+        <input
+          type="text"
+          value={newName}
+          onChange={(e) => setNewName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+          placeholder="Add new option..."
+          className="flex-1 text-sm px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-300"
+        />
+        <button
+          onClick={handleAdd}
+          disabled={!newName.trim()}
+          className="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-sm font-medium rounded-lg hover:from-blue-600 hover:to-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-all transform hover:scale-105 shadow-md"
+        >
+          Add
+        </button>
+      </div>
 
-      <p className="text-xs text-gray-400 mt-2 text-center">
-        {options.length}/30 options &middot; min 2
-      </p>
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-gray-400">
+          {options.length}/30 options &middot; min 2
+        </p>
+        {options.length > 2 && (
+          <button
+            onClick={handleClearAll}
+            className="text-xs text-red-400 hover:text-red-600 transition-colors"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
     </div>
   );
 }
