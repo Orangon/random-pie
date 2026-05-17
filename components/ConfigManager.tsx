@@ -86,7 +86,8 @@ export default function ConfigManager({
         <select
           value={activeConfigId ?? ""}
           onChange={(e) => onConfigChange(Number(e.target.value))}
-          className="flex-1 text-sm px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-300 truncate w-full appearance-none pr-10 cursor-pointer"
+          className="flex-1 text-sm px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-0 truncate w-full appearance-none pr-10 cursor-pointer"
+          style={{ fontFamily: 'var(--font-body)', borderRadius: '8px' }}
         >
           {configs.length === 0 ? (
             <option value="" disabled>No configurations</option>
@@ -101,7 +102,7 @@ export default function ConfigManager({
         {/* Custom dropdown arrow */}
         <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
           <svg
-            className="w-4 h-4 text-gray-500"
+            className="w-4 h-4 text-gray-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -116,10 +117,12 @@ export default function ConfigManager({
         </div>
       </div>
 
+      {/* Menu button - Figma circle style */}
       <div className="relative" ref={menuRef}>
         <button
           onClick={() => setShowMenu(!showMenu)}
-          className="px-3 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-200 transition-colors shrink-0 flex items-center gap-1"
+          className="btn-figma btn-figma-glass-dark p-2"
+          style={{ borderRadius: '50%' }}
           title="Configuration options"
         >
           <svg
@@ -138,10 +141,13 @@ export default function ConfigManager({
         </button>
 
         {showMenu && (
-          <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-20">
+          <div 
+            className="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-100 py-1 z-20"
+            style={{ borderRadius: '8px' }}
+          >
             <button
               onClick={handleSaveAs}
-              className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+              className="w-full text-left px-4 py-2 text-sm text-black hover:bg-gray-50 flex items-center gap-2"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -157,7 +163,7 @@ export default function ConfigManager({
             <button
               onClick={handleRename}
               disabled={!activeConfigId}
-              className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+              className="w-full text-left px-4 py-2 text-sm text-black hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -175,7 +181,7 @@ export default function ConfigManager({
             <button
               onClick={handleDelete}
               disabled={!activeConfigId || configs.length <= 1}
-              className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+              className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

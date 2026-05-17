@@ -18,7 +18,6 @@ export default function Wheel({
   setSpinning,
 }: WheelProps) {
   const [rotation, setRotation] = useState(0);
-  const wheelRef = useRef<HTMLDivElement>(null);
   const currentRotation = useRef(0);
   const pendingWinner = useRef<DrawOption | null>(null);
 
@@ -42,7 +41,7 @@ export default function Wheel({
   const getTextPosition = (index: number): { x: number; y: number } => {
     const midAngle =
       (index * segmentAngle + segmentAngle / 2 - 90) * (Math.PI / 180);
-    const textRadius = radius * 0.75;
+    const textRadius = radius * 0.65;
     return {
       x: center + textRadius * Math.cos(midAngle),
       y: center + textRadius * Math.sin(midAngle),
@@ -57,11 +56,6 @@ export default function Wheel({
     pendingWinner.current = options[winnerIndex];
     const extraSpins = 5 + Math.floor(Math.random() * 3);
 
-    // Segments are drawn starting from -90° (top/12-o'clock). The center of segment
-    // `winnerIndex` is at `winnerIndex * segmentAngle + segmentAngle / 2` degrees from
-    // the positive x-axis. To place that segment under the pointer (at the top), the wheel
-    // must rotate by `360 - (winnerIndex * segmentAngle + segmentAngle / 2)` degrees.
-    // We also offset from the current rotation so cumulative spins stay correct.
     const desiredAngle = 360 - (winnerIndex * segmentAngle + segmentAngle / 2);
     const currentMod = ((currentRotation.current % 360) + 360) % 360;
     let offset = desiredAngle - currentMod;
@@ -81,25 +75,25 @@ export default function Wheel({
   return (
     <div className="flex flex-col items-center gap-6">
       <div className="relative">
-        {/* Pointer */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 z-10">
-          <div
-            className="w-0 h-0"
-            style={{
-              borderLeft: "12px solid transparent",
-              borderRight: "12px solid transparent",
-              borderTop: "24px solid #1F2937",
-            }}
-          />
-        </div>
-
-        {/* Wheel */}
+        {/* Pointer triangle */}
         <div
-          ref={wheelRef}
-          className="rounded-full shadow-lg"
+          className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1 z-10"
+          style={{
+            width: 0,
+            height: 0,
+            borderLeft: "16px solid transparent",
+            borderRight: "16px solid transparent",
+            borderTop: "24px solid black",
+          }}
+        />
+
+        {/* Wheel container */}
+        <div
+          className="rounded-full"
           style={{
             width: size,
             height: size,
+            boxShadow: "0 4px 24px rgba(0, 0, 0, 0.08)",
             transform: `rotate(${rotation}deg)`,
             transition: spinning
               ? "transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)"
@@ -124,25 +118,41 @@ export default function Wheel({
                     dominantBaseline="middle"
                     fill="rgba(0,0,0,0.6)"
                     fontSize="14"
-                    fontWeight="600"
-                    fontFamily="monospace"
+                    fontWeight="500"
+                    fontFamily="var(--font-mono)"
                   >
                     {i + 1}
                   </text>
                 </g>
               );
             })}
-            {/* Center circle */}
+            {/* Center circle - Figma style */}
             <circle cx={center} cy={center} r="18" fill="white" />
-            <circle cx={center} cy={center} r="14" fill="#1F2937" />
+            <circle cx={center} cy={center} r="14" fill="#000000" />
           </svg>
         </div>
       </div>
 
+      {/* Spin button - Primary action, most prominent */}
       <button
         onClick={handleSpin}
         disabled={spinning}
-        className="px-8 py-3 bg-gray-800 text-white font-semibold rounded-full hover:bg-gray-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-lg tracking-wide"
+        className="btn-figma px-10 py-4 font-medium"
+        style={{
+          boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+          transform: spinning ? "none" : "translateY(0)",
+          transition: "transform 0.2s ease, box-shadow 0.2s ease",
+        }}
+        onMouseEnter={(e) => {
+          if (!spinning) {
+            e.currentTarget.style.transform = "translateY(-2px)";
+            e.currentTarget.style.boxShadow = "0 6px 16px rgba(0, 0, 0, 0.2)";
+          }
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = "translateY(0)";
+          e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.15)";
+        }}
       >
         {spinning ? "Spinning..." : "Spin"}
       </button>

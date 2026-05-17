@@ -1,38 +1,110 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-inter: var(--font-inter);
+  --font-jetbrains-mono: var(--font-jetbrains-mono);
+
+  /* Figma Design System Colors */
+  --color-black: #000000;
+  --color-white: #ffffff;
+  --color-glass-dark: rgba(0, 0, 0, 0.08);
+  --color-glass-light: rgba(255, 255, 255, 0.16);
+
+  /* Typography - Inter with precise weights */
+  --font-display: var(--font-inter);
+  --font-body: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--color-black);
+  background: var(--color-white);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "kern" 1;
 }
 
+/* Figma-style button base */
+.btn-figma {
+  font-family: var(--font-body), sans-serif;
+  border-radius: 50px;
+  font-weight: 500;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* Figma black solid button */
+.btn-figma-black {
+  background: var(--color-black);
+  color: var(--color-white);
+  border: none;
+}
+
+.btn-figma-black:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.85);
+}
+
+.btn-figma-black:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-figma-black:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Figma white pill button */
+.btn-figma-white {
+  background: var(--color-white);
+  color: var(--color-black);
+  border: none;
+}
+
+.btn-figma-white:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* Figma glass dark button */
+.btn-figma-glass-dark {
+  background: var(--color-glass-dark);
+  color: var(--color-black);
+  border: none;
+}
+
+.btn-figma-glass-dark:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+/* Figma-style focus - dashed outline */
+.btn-figma:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px dashed var(--color-black);
+  outline-offset: 2px;
+}
+
+/* Animations */
 @keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes scale-in {
-  from {
+  from { 
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(0.95);
   }
-  to {
+  to { 
     opacity: 1;
     transform: scale(1);
   }
@@ -43,5 +115,5 @@ body {
 }
 
 .animate-scale-in {
-  animation: scale-in 0.25s ease-out;
+  animation: scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }

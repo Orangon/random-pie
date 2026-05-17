@@ -39,23 +39,29 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-800 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading Random Pie...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-2 border-black border-t-transparent mx-auto mb-4"></div>
+          <p className="text-sm font-medium text-black">Loading Random Pie...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex flex-col">
-      <header className="py-6 text-center bg-white shadow-sm">
-        <h1 className="text-3xl font-bold text-gray-800 mb-1">🎡 Random Pie</h1>
-        <p className="text-sm text-gray-500">Spin the wheel to decide randomly</p>
+    <div className="min-h-screen bg-white flex flex-col">
+      {/* Header - Figma style */}
+      <header className="py-6 text-center border-b border-gray-100 relative z-10">
+        <h1 className="text-5xl font-normal tracking-tight mb-1" style={{ fontFamily: 'var(--font-inter)', fontWeight: 400 }}>
+          🎡 Random Pie
+        </h1>
+        <p className="text-sm text-gray-400" style={{ letterSpacing: '-0.14px' }}>
+          Spin the wheel to decide randomly
+        </p>
       </header>
 
-      <main className="flex-1 flex flex-col items-center justify-start gap-8 px-4 py-8 max-w-lg mx-auto w-full">
+      {/* Main content */}
+      <main className="flex-1 flex flex-col items-center justify-start gap-8 px-4 py-8 max-w-lg mx-auto w-full relative z-10">
         <ConfigManager
           activeConfigId={activeConfigId}
           onConfigChange={handleConfigChange}
@@ -74,8 +80,11 @@ export default function Home() {
         />
       </main>
 
-      <footer className="py-4 text-center text-xs text-gray-400">
-        All data saved locally in your browser • No server required
+      {/* Footer - Figma style */}
+      <footer className="py-4 text-center">
+        <p className="text-xs text-gray-300" style={{ fontFamily: 'var(--font-mono)', letterSpacing: '0.54px' }}>
+          ALL DATA SAVED LOCALLY • NO SERVER REQUIRED
+        </p>
       </footer>
 
       <ResultModal
